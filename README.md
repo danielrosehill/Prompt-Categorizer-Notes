@@ -25,6 +25,25 @@ The category set is intentionally small and pipeline-scoped. It is not meant to 
 - Emit cleanly separated tracks (prompt / context / host-instructions) so that **graph-based agentic pipelines** can parameterize each element as an independent input.
 - Tolerate transcript-style input: disfluencies, run-on phrasing, missing punctuation, and mis-segmented sentences.
 
+## Benefits
+
+### Deterministic routing of context vs. instruction
+
+LLMs are inconsistent at deciding for themselves what part of an input is background and what part is the actual ask. In practice, explicitly framing material as "this is context, here is the prompt to act on" yields measurably better answers. A categorizer makes that boundary deterministic instead of leaving it to the model to infer — every downstream node in the pipeline gets the same, stable view of what is instruction and what is supporting material.
+
+### Decomposition into a prompt array over shared context
+
+A single utterance often contains more than one question. Once context is cleanly separated, the prompt track itself can be further decomposed into an array of discrete questions or sub-instructions, each fanned out against the same shared context. This is a secondary objective for the categorization model and a natural fit for graph-based pipelines that want to parallelize sub-prompts without re-attaching context manually each time.
+
+### Differential routing for memory and personalization
+
+The categories have very different long-term value, which lets each track be routed to the storage layer that actually fits it:
+
+- The **prompt** itself is often ephemeral — a one-off question unlikely to yield ongoing value. If anything, it might be routed to a prompt library for reuse, not into long-term memory.
+- The **context** embedded in the same utterance is frequently the durable part — facts about the user, their projects, preferences, or environment — and is a strong candidate for a persistent memory store backing the application.
+
+Without categorization, both get blended into the same conversation log; with it, you can keep a clean memory store and avoid polluting it with transient questions.
+
 ## Non-goals (for now)
 
 - A general-purpose intent or dialogue-act classifier.
